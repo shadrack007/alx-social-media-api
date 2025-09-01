@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     #     local
     'users.apps.UsersConfig',
     'posts.apps.PostsConfig',
+    'notifications.apps.NotificationsConfig',
 ]
 
 MIDDLEWARE = [
