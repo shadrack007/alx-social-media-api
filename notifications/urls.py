@@ -1,3 +1,7 @@
 from django.urls import path
 
-urlpatterns = []
+from .views import NotificaitonListView
+
+urlpatterns = [
+    path('', NotificaitonListView.as_view(), name = 'notifications'),
+]
