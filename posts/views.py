@@ -1,4 +1,5 @@
 from django.db.models.aggregates import Count
+from django.template.context_processors import request
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView, ListAPIView, CreateAPIView, \
     DestroyAPIView
 from rest_framework.permissions import IsAuthenticated
@@ -7,6 +8,7 @@ from rest_framework.response import Response
 from django.db.models import Q
 from rest_framework.views import APIView
 
+from notifications.models import Notification
 from .models import Post, Comment, Like
 from .pagination import PostPagination
 from .permissions import IsOwnerOrReadOnly
@@ -48,7 +50,15 @@ class LikeView(CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer):
-        serializer.save(user = self.request.user)
+        like = serializer.save(user = self.request.user)
+
+        #         create a notification
+        Notification.objects.create(
+            sender = self.request.user,
+            recipient = like.post.author,
+            notifcation_type = 'like',
+            post = like.post
+        )
 
 
 # UNlike View
@@ -70,7 +80,14 @@ class CommentCreateView(CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer):
-        serializer.save(user = self.request.user)
+        comment = serializer.save(user = self.request.user)
+        # create a notification on comment
+        Notification.objects.create(
+            sender = self.request.user,
+            recipient = comment.post.author,
+            notification_type = "comment",
+            post = comment.post
+        )
 
 
 class FeedView(APIView):

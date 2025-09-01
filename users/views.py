@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.template.context_processors import request
 from rest_framework.generics import CreateAPIView, RetrieveUpdateAPIView, DestroyAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework import status
@@ -6,6 +7,7 @@ from rest_framework.response import Response
 
 from .serializers import UserRegisterSerializer, UserProfileSerializer, FollowSerializer
 from .models import Follow
+from notifications.models import Notification
 
 User = get_user_model()
 
@@ -31,7 +33,15 @@ class FollowView(CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer):
-        serializer.save(follower = self.request.user)
+        follow = serializer.save(follower = self.request.user)
+        #  get the user who is being followed
+        target_user = follow.following
+        #         create a notification on follow
+        Notification.objects.create(
+            sender = self.request.user,
+            recipient = target_user,
+            notifcation_type = 'follow'
+        )
 
 
 # Unfollow User
