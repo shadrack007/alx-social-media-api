@@ -9,6 +9,6 @@ class NotificationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Notification
-        fields = ['id', 'sender_username', 'recipient_username', 'notificaiton_type'
-                                                                 'post', 'is_read', 'created_at',
+        fields = ['id', 'sender_username', 'recipient_username', 'notification_type',
+                  'post', 'is_read', 'created_at',
                   ]

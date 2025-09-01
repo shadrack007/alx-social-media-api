@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.template.context_processors import request
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import CreateAPIView, RetrieveUpdateAPIView, DestroyAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework import status
@@ -33,14 +34,23 @@ class FollowView(CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer):
+        following_user = serializer.validated_data.get("following")
+
+        # prevent duplicate follows
+        if Follow.objects.filter(follower = self.request.user, following = following_user).exists():
+            raise ValidationError("You are already following this user.")
+
+        # create the follow relation
         follow = serializer.save(follower = self.request.user)
-        #  get the user who is being followed
+
+        # get the user who is being followed
         target_user = follow.following
-        #         create a notification on follow
+
+        # create a notification for the followed user
         Notification.objects.create(
             sender = self.request.user,
             recipient = target_user,
-            notifcation_type = 'follow'
+            notification_type = "follow"
         )
 
 
