@@ -1,0 +1,116 @@
+from django.db.models.aggregates import Count
+from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView, ListAPIView, CreateAPIView, \
+    DestroyAPIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
+from rest_framework.response import Response
+from django.db.models import Q
+from rest_framework.views import APIView
+
+from .models import Post, Comment, Like
+from .pagination import PostPagination
+from .permissions import IsOwnerOrReadOnly
+from .serializer import PostSerializer, CommentSerializer, LikeSerializer
+
+
+# Create your views here.
+class PostListCreateView(ListCreateAPIView):
+    queryset = Post.objects.all()
+    serializer_class = PostSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = PostPagination
+
+    def perform_create(self, serializer):
+        print(self.request.data)
+        serializer.save(author = self.request.user)
+
+    def get_serializer_context(self):
+        return {
+            "request": self.request,
+        }
+
+
+class PostDetailView(RetrieveUpdateDestroyAPIView):
+    queryset = Post.objects.all()
+    serializer_class = PostSerializer
+    permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
+
+    def get_serializer_context(self):
+        return {
+            "request": self.request,
+        }
+
+
+# Like views
+class LikeView(CreateAPIView):
+    queryset = Like.objects.all()
+    serializer_class = LikeSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(user = self.request.user)
+
+
+# UNlike View
+class UnlikeView(DestroyAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, post_id):
+        like = Like.objects.filter(user = request.user, post_id = post_id).first()
+        if not like:
+            return Response({"error": "You haven't liked this post"}, status = status.HTTP_400_BAD_REQUEST)
+        like.delete()
+        return Response({"success": "Post unliked"}, status = status.HTTP_204_NO_CONTENT)
+
+
+# Comment views
+class CommentCreateView(CreateAPIView):
+    queryset = Comment.objects.all()
+    serializer_class = CommentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(user = self.request.user)
+
+
+class FeedView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+
+        # Users the current user follows
+        following_users = user.following.values_list('following', flat = True)
+
+        # Get posts from followed users
+        posts = Post.objects.filter(
+            Q(author__in = following_users) | Q(author = user)
+        ).order_by('-timestamp')
+
+        # --- Sorting ---
+        sort_by = request.query_params.get('sort', 'date')
+
+        if sort_by == 'popularity':
+            posts = posts.annotate(
+                likes_count = Count('likes', distinct = True),
+                comments_count = Count('comments', distinct = True)
+            ).order_by('-likes_count', '-comments_count', '-timestamp')
+        else:
+            posts = posts.order_by('-timestamp')
+
+        # --- Filtering by keyword or date ---
+        keyword = request.query_params.get('search')
+
+        if keyword:
+            posts = posts.filter(Q(content__icontains = keyword))
+
+        date_filter = request.query_params.get('date')
+        if date_filter:
+            posts = posts.filter(created_at__date = date_filter)
+
+        #         pagination
+        paginator = PostPagination()
+        result_page = paginator.paginate_queryset(posts, request)
+
+        serializer = PostSerializer(result_page, many = True, context = {'request': request})
+        return paginator.get_paginated_response(serializer.data)

@@ -2,33 +2,7 @@ import uuid
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
 
-
-class UserManager(BaseUserManager):
-    use_in_migrations = True
-
-    def _create_user(self, username, email, password, **extra_fields):
-        """Creates and saves user with the given username and password"""
-        if not email:
-            raise ValueError('Email field is required')
-        if not username:
-            raise ValueError('Username field is required')
-        email = self.normalize_email(email)
-        user = self.model(email = email, username = username, **extra_fields)
-        user.set_password(password)
-        user.save(using = self._db)
-        return user
-
-    def create_user(self, username, email, password = None, **extra_fields):
-        extra_fields.setdefault('is_superuser', False)
-        return self._create_user(username, email, password, **extra_fields)
-
-    def create_superuser(self, username, email, password = None, **extra_fields):
-        extra_fields.setdefault('is_superuser', True)
-
-        if extra_fields.get("is_superuser") is not True:
-            raise ValueError("Superuser must have is_superuser=True.")
-
-        return self._create_user(username, email, password, **extra_fields)
+from .manager import UserManager
 
 
 class User(AbstractBaseUser):
@@ -49,3 +23,13 @@ class User(AbstractBaseUser):
 
     def __str__(self):
         return f'{self.username} - {self.email}'
+
+
+# Create your models here.
+class Follow(models.Model):
+    follower = models.ForeignKey(User, related_name = 'followers', on_delete = models.CASCADE)
+    following = models.ForeignKey(User, related_name = 'following', on_delete = models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add = True)
+
+    class Meta:
+        unique_together = ("follower", "following")

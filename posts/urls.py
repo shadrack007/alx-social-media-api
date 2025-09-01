@@ -1,0 +1,14 @@
+from django.urls import path
+
+from .views import PostListCreateView, PostDetailView, LikeView, UnlikeView, CommentCreateView, FeedView
+
+urlpatterns = [
+    path('', PostListCreateView.as_view(), name = 'post_list_create'),
+    path('<int:pk>', PostDetailView.as_view(), name = 'post_detail'),
+    path('feed/', FeedView.as_view(), name = 'feed'),
+
+    path("like/", LikeView.as_view(), name = "post_like"),
+    path("unlike/<int:post_id>/", UnlikeView.as_view(), name = "post_unlike"),
+    path("comment/", CommentCreateView.as_view(), name = "post_comment_create"),
+
+]

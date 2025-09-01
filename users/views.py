@@ -1,10 +1,11 @@
-from django.conf import settings
 from django.contrib.auth import get_user_model
-from rest_framework.generics import CreateAPIView, RetrieveUpdateAPIView
+from rest_framework.generics import CreateAPIView, RetrieveUpdateAPIView, DestroyAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from core.settings import AUTH_USER_MODEL
+from rest_framework import status
+from rest_framework.response import Response
 
-from users.serializers import UserRegisterSerializer, UserProfileSerializer
+from .serializers import UserRegisterSerializer, UserProfileSerializer, FollowSerializer
+from .models import Follow
 
 User = get_user_model()
 
@@ -21,3 +22,31 @@ class UserProfileView(RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+# Follow User
+class FollowView(CreateAPIView):
+    queryset = Follow.objects.all()
+    serializer_class = FollowSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(follower = self.request.user)
+
+
+# Unfollow User
+class UnfollowView(DestroyAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, username):
+        try:
+            following_user = User.objects.get(username = username)
+        except User.DoesNotExist:
+            return Response({"error": "User not found"}, status = status.HTTP_404_NOT_FOUND)
+
+        follow = Follow.objects.filter(follower = request.user, following = following_user).first()
+        if not follow:
+            return Response({"error": "You are not following this user"}, status = status.HTTP_400_BAD_REQUEST)
+
+        follow.delete()
+        return Response({"success": f"Unfollowed {username}"}, status = status.HTTP_204_NO_CONTENT)
