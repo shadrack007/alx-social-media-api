@@ -131,3 +131,39 @@ class FeedView(APIView):
 
         serializer = PostSerializer(result_page, many = True, context = {'request': request})
         return paginator.get_paginated_response(serializer.data)
+
+
+class PostRepostView(CreateAPIView):
+    queryset = Post.objects.all()
+    serializer_class = PostSerializer
+    permission_classes = [IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        post_id = kwargs.get('pk')
+
+        try:
+            original_post = Post.objects.get(id = post_id)
+        except Post.DoesNotExist:
+            return Response(
+                {
+                    "error": "Post not found",
+                }, status = status.HTTP_404_NOT_FOUND
+            )
+
+        #         prevent from reposting own post
+        if original_post.author == request.user:
+            return Response(
+                {
+                    "error": "You can not repost your own post",
+                }
+            )
+
+        #         create a repost
+        repost = Post.objects.create(
+            author = request.user,
+            shared_from = original_post
+        )
+
+        serializer = self.get_serializer(repost, context = {'request': request})
+
+        return Response(serializer.data, status = status.HTTP_201_CREATED)

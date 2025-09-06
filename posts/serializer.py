@@ -49,7 +49,7 @@ class PostSerializer(serializers.ModelSerializer):
                 "id": post_obj.shared_from.id,
                 "author": post_obj.shared_from.author.username,
                 "content": post_obj.shared_from.content,
-                "created_at": post_obj.shared_from.created_at,
+                "created_at": post_obj.shared_from.timestamp,
             }
         return None
 
