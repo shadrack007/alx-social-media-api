@@ -10,6 +10,8 @@ class Post(models.Model):
     content = models.TextField()
     timestamp = models.DateTimeField(auto_now_add = True)
     media = models.ImageField(upload_to = 'post_media/', blank = True, null = True)  # optional image/video link
+    # Field for reposts
+    shared_from = models.ForeignKey('self', on_delete = models.SET_NULL, null = True, blank = True)
 
     class Meta:
         ordering = ['-timestamp']
