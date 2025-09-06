@@ -1,7 +1,7 @@
 from django.db.models.aggregates import Count
 from django.template.context_processors import request
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView, ListAPIView, CreateAPIView, \
-    DestroyAPIView
+    DestroyAPIView, get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from rest_framework.response import Response
@@ -9,10 +9,11 @@ from django.db.models import Q
 from rest_framework.views import APIView
 
 from notifications.models import Notification
-from .models import Post, Comment, Like
+from .models import Post, Comment, Like, Hashtag
 from .pagination import PostPagination
 from .permissions import IsOwnerOrReadOnly
 from .serializer import PostSerializer, CommentSerializer, LikeSerializer
+from .utils import handle_post_tags
 
 
 # Create your views here.
@@ -25,8 +26,8 @@ class PostListCreateView(ListCreateAPIView):
         return Post.objects.filter(author = self.request.user)
 
     def perform_create(self, serializer):
-        print(self.request.data)
-        serializer.save(author = self.request.user)
+        post = serializer.save(author = self.request.user)
+        handle_post_tags(post, post.content)
 
     def get_serializer_context(self):
         return {
@@ -169,3 +170,21 @@ class PostRepostView(CreateAPIView):
         serializer = self.get_serializer(repost, context = {'request': request})
 
         return Response(serializer.data, status = status.HTTP_201_CREATED)
+
+
+class HashtagPostsView(ListAPIView):
+    serializer_class = PostSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        hashtag_name = self.kwargs['hashtag']
+        hashtag = get_object_or_404(Hashtag, name = hashtag_name.lower())
+        return hashtag.posts.all()
+
+
+class MentionPostsView(ListAPIView):
+    serializer_class = PostSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return self.request.user.tagged_posts.all()

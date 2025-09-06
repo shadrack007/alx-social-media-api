@@ -13,6 +13,9 @@ class Post(models.Model):
     # Field for reposts
     shared_from = models.ForeignKey('self', on_delete = models.SET_NULL, null = True, blank = True)
 
+    hashtags = models.ManyToManyField('Hashtag', related_name = 'posts', blank = True)
+    tagged_users = models.ManyToManyField(User, related_name = 'tagged_posts', blank = True)
+
     class Meta:
         ordering = ['-timestamp']
 
@@ -38,3 +41,11 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"{self.user.username} on {self.post.id}"
+
+
+class Hashtag(models.Model):
+    name = models.CharField(max_length = 100, unique = True)
+    created_at = models.DateTimeField(auto_now_add = True)
+
+    def __str__(self):
+        return f"#{self.name}"

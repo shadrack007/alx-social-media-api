@@ -6,6 +6,12 @@ from .models import Post, Comment, Like
 class PostSerializer(serializers.ModelSerializer):
     author = serializers.ReadOnlyField(source = 'author.username')
     media = serializers.SerializerMethodField()
+    hashtags = serializers.SlugRelatedField(
+        many = True, read_only = True, slug_field = 'name'
+    )
+    tagged_users = serializers.SlugRelatedField(
+        many = True, read_only = True, slug_field = 'username'
+    )
     comment_count = serializers.SerializerMethodField()
     likes_count = serializers.SerializerMethodField()
     current_user_liked = serializers.SerializerMethodField()
@@ -14,7 +20,7 @@ class PostSerializer(serializers.ModelSerializer):
     class Meta:
         model = Post
         fields = ['id', 'content', 'author', 'timestamp', 'media', 'likes_count', 'comment_count', 'current_user_liked',
-                  "shared_from"]
+                  "shared_from", 'hashtags', 'tagged_users']
         read_only_fields = [
             'id', 'author', 'likes_count', 'comment_count', 'timestamp',
         ]
