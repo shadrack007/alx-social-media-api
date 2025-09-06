@@ -82,7 +82,7 @@ TEMPLATES = [
     },
 ]
 
-ASGI_APPLICATION = 'core.wsgi.application'
+ASGI_APPLICATION = 'core.asgi.application'
 
 # CHANNEL LAYER (REDIS)
 CHANNEL_LAYERS = {
