@@ -1,8 +1,7 @@
 from pathlib import Path
-from decouple import config
+from decouple import config, Csv
 from datetime import timedelta
-
-from django.conf.global_settings import MEDIA_ROOT
+from drf_yasg import openapi
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -18,7 +17,7 @@ DEBUG = config('DEBUG', cast = bool, default = True)
 
 AUTH_USER_MODEL = 'users.User'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = config("ALLOWED_HOSTS", cast = Csv())
 
 # Application definition
 
@@ -33,6 +32,7 @@ INSTALLED_APPS = [
     #     3rd part
     'rest_framework',
     'rest_framework_simplejwt',
+    "drf_yasg",
     #     local
     'users.apps.UsersConfig',
     'posts.apps.PostsConfig',
@@ -89,7 +89,11 @@ CHANNEL_LAYERS = {
     'default': {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [("127.0.0.1", 6379)],
+            "hosts": [(
+                config("REDIS_HOST", default = "127.0.0.1"),
+                config("REDIS_PORT", cast = int, default = 6379),
+            )],
+
         },
     },
 }
@@ -148,3 +152,28 @@ MEDIA_URL = 'medai/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# SECURITY SETTINGS
+SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default = True, cast = bool)
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_HSTS_SECONDS = 3600
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# CORS
+CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", cast = Csv(), default = [])
+
+# SWAGGER SETTINGS
+SWAGGER_SETTINGS = {
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": "JWT Authorization header using the Bearer scheme. Example: 'Bearer <token>'",
+        },
+    },
+}
