@@ -1,4 +1,4 @@
-#!/media/shadrack/SHADRACK/ME/ALX/BACKEND/alx_social_media_api/.venv/bin/python3
+#!/media/shadrack/SHADRACK/ME/ALX/BACKEND/alx_social_media_api/.venv/bin/python
 # -*- coding: utf-8 -*-
 import re
 import sys
