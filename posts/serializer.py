@@ -9,10 +9,12 @@ class PostSerializer(serializers.ModelSerializer):
     comment_count = serializers.SerializerMethodField()
     likes_count = serializers.SerializerMethodField()
     current_user_liked = serializers.SerializerMethodField()
+    shared_from = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
-        fields = ['id', 'content', 'author', 'timestamp', 'media', 'likes_count', 'comment_count', 'current_user_liked']
+        fields = ['id', 'content', 'author', 'timestamp', 'media', 'likes_count', 'comment_count', 'current_user_liked',
+                  "shared_from"]
         read_only_fields = [
             'id', 'author', 'likes_count', 'comment_count', 'timestamp',
         ]
@@ -40,6 +42,16 @@ class PostSerializer(serializers.ModelSerializer):
         if user.is_anonymous:
             return False
         return obj.likes.filter(user = user).exists()
+
+    def get_shared_from(self, post_obj):
+        if post_obj.shared_from:
+            return {
+                "id": post_obj.shared_from.id,
+                "author": post_obj.shared_from.author.username,
+                "content": post_obj.shared_from.content,
+                "created_at": post_obj.shared_from.created_at,
+            }
+        return None
 
 
 # Like
