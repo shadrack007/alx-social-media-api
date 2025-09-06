@@ -17,10 +17,12 @@ from .serializer import PostSerializer, CommentSerializer, LikeSerializer
 
 # Create your views here.
 class PostListCreateView(ListCreateAPIView):
-    queryset = Post.objects.all()
     serializer_class = PostSerializer
     permission_classes = [IsAuthenticated]
     pagination_class = PostPagination
+
+    def get_queryset(self):
+        return Post.objects.filter(author = self.request.user)
 
     def perform_create(self, serializer):
         print(self.request.data)
